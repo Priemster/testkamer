@@ -1,0 +1,13 @@
+SPELKAMER — VERBETERDE VERSIE
+
+Dit is een opgefriste versie van je bestaande Spelkamer. De acht minigames, PeerJS-verbinding, QR-code en bestaande controllerberichten zijn behouden.
+
+STARTEN
+1. Upload index.html naar dezelfde hosting waarop je huidige Spelkamer staat (of vervang de huidige index.html na eerst een back-up te maken).
+2. Open de pagina via HTTPS of localhost.
+3. Scan de QR-code met je telefoon. Beide toestellen hebben internet nodig voor PeerJS.
+
+LET OP
+- De game gebruikt PeerJS 1.5.4 en QRCode.js via CDN, zoals de originele versie.
+- Bewaar je originele ZIP en overschrijf die niet.
+- Test eerst alle minigames met minstens twee toestellen voordat je de nieuwe versie voor een grote groep gebruikt.
