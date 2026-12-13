@@ -87,7 +87,7 @@ button.af{background:#8892a8;opacity:.75}
  #stick{bottom:calc(2% + env(safe-area-inset-bottom,0px));width:56vmin;height:56vmin}
  #actie{bottom:calc(8% + env(safe-area-inset-bottom,0px));width:46vmin;height:46vmin}
 }
-</style></head><body><div id="app"></div><noscript>Priem Party werkt alleen met JavaScript ingeschakeld.</noscript><script src="game-rules.js?v=958a94a"></script><script src="game-connections.js"></script><script src="game-extra.js"></script><script>
+</style></head><body><div id="app"></div><noscript>Priem Party werkt alleen met JavaScript ingeschakeld.</noscript><script src="game-rules.js?v=avatars1"></script><script src="game-connections.js?v=avatars1"></script><script src="game-extra.js?v=avatars1"></script><script>
 "use strict";
 const app = document.getElementById("app");
 // iPhone zoomt anders in bij snel tikken of knijpen
@@ -1731,7 +1731,10 @@ function laptop() {
     [...spelers].sort((a, b) => b.punten - a.punten).forEach((p, i) => {
       const status = netwerkStatus(p) === "weg" ? "  🔴 weg" : netwerkStatus(p) === "traag" ? "  🟠 traag" : "  🟢";
       const veelSpelers = spelers.length > 8, kolom = veelSpelers ? Math.floor(i / 8) : 0, rij = veelSpelers ? i % 8 : i;
-      tekst((p === leider ? "⭐ " : "") + metAvatar(p) + "  " + p.punten + status, veelSpelers ? 1280 + kolom * 155 : 1320, 260 + rij * (veelSpelers ? 44 : 52), veelSpelers ? 18 : 36, p.kleur, true, veelSpelers ? 150 : 260);
+      // avatar los tekenen, anders wordt hij samen met de tekst platgedrukt
+      const lx = veelSpelers ? 1280 + kolom * 155 : 1320, ly = 260 + rij * (veelSpelers ? 44 : 52), gr = veelSpelers ? 18 : 36, ruimte = veelSpelers ? 150 : 270, kant = gr * 1.4;
+      if (p.avatar) tekst(p.avatar, lx + gr * 0.55, ly, gr);
+      tekst((p === leider ? "⭐ " : "") + p.naam + "  " + p.punten + status, lx + kant, ly, gr, p.kleur, true, ruimte - kant);
     });
     if (melding) tekst(melding, W / 2, 218, 26, "#ffb3b3");
     tekst(audio ? "" : "Klik op dit scherm voor geluid", 640, H - 30, 26);
