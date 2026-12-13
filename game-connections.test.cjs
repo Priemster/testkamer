@@ -54,8 +54,8 @@ function makeRoom() {
     banned,
     isLocked: () => false,
     canJoin: () => players.length < 15,
-    createPlayer: (conn, id, naam, gezien) => ({
-      conn, id, naam, punten: 0, gezien, verbindingWegSinds: null
+    createPlayer: (conn, id, naam, gezien, avatar) => ({
+      conn, id, naam, avatar, punten: 0, gezien, verbindingWegSinds: null
     }),
     now: () => time,
     onJoin: () => {},
@@ -69,10 +69,10 @@ function makeRoom() {
     inputs,
     disconnected,
     setTime: value => { time = value; },
-    join(id, naam) {
+    join(id, naam, avatar) {
       const conn = new FakeConnection();
       peer.connect(conn);
-      conn.receive({ hallo: { id, naam } });
+      conn.receive({ hallo: { id, naam, avatar } });
       return conn;
     }
   };
@@ -119,4 +119,17 @@ test("a player can reconnect without duplication or losing active game state", (
   assert.equal(room.inputs.length, 0);
   assert.equal(room.disconnected.length, 1);
   assert.equal(player.verbindingWegSinds, null);
+});
+
+test("the chosen avatar is passed to the host and kept short and safe", () => {
+  const room = makeRoom();
+  room.join("player-1", "Ada", "🦊");
+  room.join("player-2", "Bo");
+  room.join("player-3", "Cy", "x".repeat(50));
+  room.join("player-4", "Di", { evil: true });
+
+  assert.equal(room.players[0].avatar, "🦊");
+  assert.equal(room.players[1].avatar, "");
+  assert.equal(room.players[2].avatar.length, 8);
+  assert.equal(room.players[3].avatar, "");
 });

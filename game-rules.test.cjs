@@ -8,7 +8,7 @@ const games = {
   sumo: { min: 2 },
   spoor: { min: 2 },
   saboteur: { min: 3 },
-  bal: { min: 2 }
+  munt: { min: 2 }
 };
 
 test("multiplayer rooms allow up to 15 players", () => {
@@ -20,11 +20,11 @@ test("multiplayer rooms allow up to 15 players", () => {
 test("tournament selection respects player count and disabled games", () => {
   assert.deepEqual(
     rules.eligibleTournamentGames(games, ["spoor"], "solo", 1),
-    ["sumo", "bal"]
+    ["sumo", "munt"]
   );
   assert.deepEqual(
     rules.eligibleTournamentGames(games, [], "multi", 3),
-    ["sumo", "spoor", "saboteur", "bal"]
+    ["sumo", "spoor", "saboteur", "munt"]
   );
 });
 
@@ -71,7 +71,7 @@ test("penalty rounds give each player the same number of shots and saves", () =>
 });
 
 test("robot profiles scale skill separately for each game", () => {
-  for (const game of ["sumo", "bom", "bal", "munt", "rendier"]) {
+  for (const game of ["sumo", "bom", "munt", "rendier"]) {
     const easy = rules.botProfile(game, "makkelijk");
     const normal = rules.botProfile(game, "normaal");
     const hard = rules.botProfile(game, "moeilijk");
