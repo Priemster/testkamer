@@ -8,7 +8,7 @@ const games = {
   sumo: { min: 2 },
   spoor: { min: 2 },
   saboteur: { min: 3 },
-  munt: { min: 2 }
+  bal: { min: 2 }
 };
 
 test("multiplayer rooms allow up to 15 players", () => {
@@ -20,11 +20,11 @@ test("multiplayer rooms allow up to 15 players", () => {
 test("tournament selection respects player count and disabled games", () => {
   assert.deepEqual(
     rules.eligibleTournamentGames(games, ["spoor"], "solo", 1),
-    ["sumo", "munt"]
+    ["sumo", "bal"]
   );
   assert.deepEqual(
     rules.eligibleTournamentGames(games, [], "multi", 3),
-    ["sumo", "spoor", "saboteur", "munt"]
+    ["sumo", "spoor", "saboteur", "bal"]
   );
 });
 
@@ -173,4 +173,13 @@ test("movement support is detected from browser capabilities, not device type", 
 test("players get longer to reconnect during an active round", () => {
   assert.equal(rules.reconnectGrace("lobby"), 15000);
   assert.equal(rules.reconnectGrace("spel"), 45000);
+});
+
+test("test-only games stay hidden until test mode is on, independently of seasonal games", () => {
+  const testGames = ["zwaard", "spoor", "keuken"];
+  const stacked = (christmas, test) => rules.disabledGames(rules.disabledGames([], ["rendier"], christmas), testGames, test);
+  assert.deepEqual(stacked(false, false).sort(), ["keuken", "rendier", "spoor", "zwaard"]);
+  assert.deepEqual(stacked(true, false).sort(), ["keuken", "spoor", "zwaard"]);
+  assert.deepEqual(stacked(false, true), ["rendier"]);
+  assert.deepEqual(stacked(true, true), []);
 });
