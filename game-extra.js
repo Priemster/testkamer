@@ -401,12 +401,24 @@
       const g = document.createElement("div"); g.className = "raster"; v.append(g);
       for (const p of w.wie) knop(g, p.naam, () => stuur({ stem: p.id }));
       knop(v, "Overslaan (niet zeker)", () => stuur({ stem: "" }), "breed");
-    } else return false;
+    } else {
+      for (const b of bouwers) if (b(v, w, h)) return true;   // spellen die zich via registreer() aanmelden
+      return false;
+    }
     return true;
   }
 
+  /* Latere bestanden (game-nieuw.js) melden hier hun spellen, uitleg, gsm-schermen en live-berichten aan. */
+  const bouwers = [], liveLuisteraars = [], STAPPEN = {};
+  function registreer(def) {
+    Object.assign(SPELLEN, def.SPELLEN); Object.assign(STAPPEN, def.STAPPEN || {}); Object.assign(spel, def.spel);
+    if (def.bouw) bouwers.push(def.bouw);
+    if (def.live) liveLuisteraars.push(def.live);
+  }
+
   window.GameExtra = {
-    SPELLEN, bouw,
+    SPELLEN, STAPPEN, bouw, registreer,
+    live: d => liveLuisteraars.forEach(f => f(d)),
     init: (k, S, c) => spel[k].init(S, c),
     view: (k, S, p) => spel[k].view(S, p),
     invoer: (k, S, p, d, c) => spel[k].invoer(S, p, d, c),
