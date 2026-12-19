@@ -63,7 +63,6 @@ button.af{background:#8892a8;opacity:.75}
 .keuken-sabotage input{width:auto;padding:0;transform:scale(1.4)}
 .keuken-hulp{margin:8px auto;padding:10px;border:2px solid #fff8;border-radius:14px;background:#102a43;font-size:17px}
 .keuken-hulp p{margin:6px}
-#aftel{margin:8px auto;padding:10px 12px;border:4px solid #ffd93d;border-radius:14px;background:#102a43;color:#ffd93d;font-size:30px;font-weight:700;line-height:1.2}
 .keuken-timer{margin:6px auto;padding:8px;border-radius:12px;background:#173d63;font-size:18px;font-weight:700}
 .keuken-stem{display:block;width:90%;margin:6px auto}
 #app.kerst::before,#app.kerst::after{content:"";position:fixed;inset:-80px;z-index:8;pointer-events:none;opacity:.45;background-image:radial-gradient(circle,#fff 1px,transparent 1.7px),radial-gradient(circle,#fff 1.5px,transparent 2.2px);background-size:80px 80px,130px 130px;background-position:0 0,40px 30px;animation:kerstSneeuw 12s linear infinite}
@@ -88,7 +87,7 @@ button.af{background:#8892a8;opacity:.75}
  #stick{bottom:calc(2% + env(safe-area-inset-bottom,0px));width:56vmin;height:56vmin}
  #actie{bottom:calc(8% + env(safe-area-inset-bottom,0px));width:46vmin;height:46vmin}
 }
-</style></head><body><div id="app"></div><noscript>Priem Party werkt alleen met JavaScript ingeschakeld.</noscript><script src="game-rules.js?v=spelkamer2"></script><script src="game-connections.js?v=spelkamer2"></script><script src="game-extra.js?v=spelkamer2"></script><script src="game-content.js?v=spelkamer2"></script><script src="game-nieuw.js?v=spelkamer2"></script><script>
+</style></head><body><div id="app"></div><noscript>Priem Party werkt alleen met JavaScript ingeschakeld.</noscript><script src="game-rules.js?v=avatars1"></script><script src="game-connections.js?v=avatars1"></script><script src="game-extra.js?v=avatars1"></script><script>
 "use strict";
 const app = document.getElementById("app");
 // iPhone zoomt anders in bij snel tikken of knijpen
@@ -101,7 +100,7 @@ const AVATARS = ["😎", "🤠", "🦊", "🐸", "🐼", "🦄", "🐙", "👻",
 const metAvatar = p => (p.avatar ? p.avatar + " " : "") + p.naam;
 const STICK = ["sumo", "spoor", "bom", "munt", "rendier"];
 /* Spellen die alleen zichtbaar en speelbaar zijn in de testmodus (instellingen → opties). */
-const TESTSPELLEN = ["zwaard", "spoor", "keuken", "schatting", "kluis", "bluf", "katduel", "dirigent"];
+const TESTSPELLEN = ["zwaard", "spoor", "keuken"];
 const SPELLEN = {
   sumo:    { naam: "Sumo", actie: "STOOT", duur: 60, min: 2, kleur: "#e76f51", uitleg: "Duw de anderen uit de ring. Knop = stoot." },
   spoor:   { naam: "Spoorgevecht", actie: "TURBO", duur: 60, min: 2, kleur: "#8e5cd9", uitleg: "Raak geen spoor of muur. Knop = turbo." },
@@ -136,7 +135,6 @@ const STAPPEN = {
   katapult: ["Als het jouw beurt is: sleep op je gsm naar achteren om te richten.", "Laat los om te schieten.", "Sloop zoveel mogelijk van de toren. Wie de meeste blokken raakt, wint."],
   geheugen: ["Kijk goed naar de kleuren die oplichten.", "Tik ze daarna na in dezelfde volgorde.", "Eén fout en je ligt eruit. De rij wordt steeds langer; de laatste die overblijft wint."]
 };
-Object.assign(STAPPEN, GameExtra.STAPPEN);
 const simpel = t => String(t).normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "");
 const laadScript = src => new Promise((resolve, reject) => {
   const s = document.createElement("script"); s.src = src; s.onload = resolve; s.onerror = reject; document.head.append(s);
@@ -328,10 +326,8 @@ function gsm() {
       el.innerHTML = "<b>" + (u.won ? "👑" : u.gelijk ? "🤝" : "😵") + "</b><div>" + (u.won ? "GEWONNEN!" : u.gelijk ? "Gelijkspel" : "Verloren") + "</div><div>" + u.punten + (u.punten === 1 ? " punt" : " punten") + " in totaal</div>";
       el.style.display = "flex"; return;
     }
-    if (d.live) { GameExtra.live(d.live); return; }
     if (!d.s) return;
     st = d.s;
-    zetAftel();
     app.classList.toggle("kerst", !!st.kerst);
     if (st.spel !== "keuken" || st.scherm !== "spel") laatsteKeukenWissel = 0;
     else if (st.view && st.view.wisselNr > laatsteKeukenWissel) {
@@ -346,23 +342,10 @@ function gsm() {
     $("tandwiel").hidden = !inMenu;
     if (!inMenu) { $("menu").style.display = "none"; $("tandwiel").textContent = "⚙️"; }
     else tekenMenu();
-    const nieuw = JSON.stringify([st.scherm, st.spel, st.view, st.leider, st.modus, st.botAantal, st.maxBots, st.scherm === "lobby" && [st.aantal, st.uit], st.tel != null, st.telTekst]);
+    const nieuw = JSON.stringify([st.scherm, st.spel, st.view, st.leider, st.modus, st.botAantal, st.maxBots, st.scherm === "lobby" && [st.aantal, st.uit]]);
     if (nieuw !== sleutel) { sleutel = nieuw; bouw(); pas(); }
   }
 
-  /* Aftelklok op de gsm: de laptop stuurt hoeveel milliseconden er nog resten, de gsm telt zelf door. */
-  let telEinde = 0, telTimer = null, laatsteTel = -1;
-  function toonAftel() {
-    const el = $("aftel"); if (!el || !st) return;
-    const rest = Math.max(0, Math.ceil((telEinde - Date.now()) / 1000));
-    el.textContent = (st.scherm === "uitleg" ? "🚀 " : "⏭ ") + st.telTekst + " " + rest + " s" + (st.scherm === "uitleg" ? " — maak je klaar!" : "");
-    if (st.scherm === "uitleg" && rest <= 3 && rest > 0 && rest !== laatsteTel && navigator.vibrate) navigator.vibrate(30);
-    laatsteTel = rest;
-  }
-  function zetAftel() {
-    if (st.tel != null) { telEinde = Date.now() + st.tel; if (!telTimer) telTimer = setInterval(toonAftel, 250); toonAftel(); }
-    else if (telTimer) { clearInterval(telTimer); telTimer = null; }
-  }
   function knop(ouder, label, doe, klas) {
     const b = document.createElement("button"); b.textContent = label; if (klas) b.className = klas; b.onclick = doe; ouder.append(b); return b;
   }
@@ -447,8 +430,6 @@ function gsm() {
       return;
     }
     if (st.leider) knop(v, "Stop spel", () => cmd("menu"));
-    if (st.leider && (st.scherm === "uitleg" || st.scherm === "einde")) knop(v, st.scherm === "einde" ? "⏭ Sla pauze over" : "⏭ Start meteen", () => cmd("skip"));
-    if (st.tel != null) { const a = document.createElement("div"); a.id = "aftel"; v.append(a); toonAftel(); }
     if (st.scherm === "einde") {
       if (st.spel === "keuken" && w.type === "keukenUitslag") return bouwKeukenUitslag(v, w);
       return zeg("Kijk naar het grote scherm!", 24);
@@ -782,9 +763,6 @@ function laptop() {
   const uitgezet = new Set();
   const geblokkeerd = () => GameRules.disabledGames(GameRules.disabledGames(uitgezet, ["rendier"], kerst), TESTSPELLEN, testmodus);
   const zichtbaar = k => (kerst || k !== "rendier") && (testmodus || !TESTSPELLEN.includes(k));
-  /* Tempo tussen de spellen: rustig afronden, dan uitleg ("Ik snap het"), dan een aftelklok. */
-  const AFTEL_MS = 10000, UITLEG_MAX = 60000, PAUZE_TUSSEN = 16000, PAUZE_KAMPIOEN = 22000, PAUZE_LOS = 12000;
-  let eindeTot = 0;
   let leider = null, modus = null, niveau = "normaal", slot = false, chat = true, geluid = true, lengte = 5, kerst = false, testmodus = false;
   let spel = null, scherm = "lobby", deel = [], start = 0, eind = 0, winnaar = "", rij = [], ronde = 0, melding = "Verbinden...", audio, vorigeTel = 0;
   let deeltjes = [], kreten = [], bellen = [], schud = 0, S = {};
@@ -792,7 +770,6 @@ function laptop() {
     x: (i * 193) % W, y: (i * 307) % H, r: 1 + i % 3, snelheid: 24 + i % 6 * 12, drift: (i % 3 - 1) * 10
   }));
 
-  addEventListener("keydown", e => { if (e.key === "Enter" && leider && (scherm === "uitleg" || scherm === "einde")) bevel("skip"); });
   addEventListener("click", () => { if (!audio) audio = new AudioContext(); else audio.resume(); });
   function piep(f, t = 0.1, soort = "square", v = 0.07) {
     if (!audio || !geluid) return;
@@ -945,23 +922,9 @@ function laptop() {
     };
     return { type: "kijk", tekst: "Kijk naar het grote scherm!" };
   }
-  function telGegevens() {
-    const t = nu();
-    if (scherm === "uitleg" && start - t <= AFTEL_MS) return { ms: Math.max(0, start - t), tekst: "Start over" };
-    if (scherm === "einde") {
-      const volgende = ronde && ronde < rij.length ? SPELLEN[rij[ronde]].naam : null;
-      return { ms: Math.max(0, eindeTot - t), tekst: volgende ? "Volgend spel (" + volgende + ") over" : "Terug naar het menu over" };
-    }
-    return { ms: null, tekst: "" };
-  }
-  function zetEinde() {
-    scherm = "einde"; eind = nu();
-    eindeTot = eind + (ronde && ronde < rij.length ? PAUZE_TUSSEN : ronde ? PAUZE_KAMPIOEN : PAUZE_LOS);
-  }
   function meld(alleen = null) {
     for (const p of alleen ? [alleen] : spelers) {
-      const tel = telGegevens();
-      const s = { tel: tel.ms, telTekst: tel.tekst, uit: geblokkeerd(), kerst, test: testmodus, naam: p.naam, avatar: p.avatar, kleur: p.kleur, leider: p === leider, leiderNaam: leider.naam, scherm, spel, modus, chat, aantal: spelers.length,
+      const s = { uit: geblokkeerd(), kerst, test: testmodus, naam: p.naam, avatar: p.avatar, kleur: p.kleur, leider: p === leider, leiderNaam: leider.naam, scherm, spel, modus, chat, aantal: spelers.length,
         netwerk: spelers.map(q => ({ naam: q.naam, status: netwerkStatus(q) })) };
       if (scherm !== "lobby") s.view = view(p);
       if (p === leider) Object.assign(s, {
@@ -976,7 +939,6 @@ function laptop() {
   const extra = {
     W, H, g, get deel() { return deel; }, get niveau() { return niveau; },
     gezicht: (...a) => gezicht(...a), nm: p => metAvatar(p), tekst: (...a) => tekst(...a), bol: (...a) => bol(...a), kaart: (...a) => kaart(...a), balk: (...a) => balk(...a), lijn: (...a) => lijn(...a),
-    stuur: (p, data) => { if (p.conn && p.conn.open) p.conn.send({ live: data }); }, trilling: n => { schud = Math.max(schud, n); },
     piep: (...a) => piep(...a), stof: (...a) => stof(...a), roep: (...a) => roep(...a), meld: () => meld(), klaar: (...a) => klaar(...a)
   };
   function invoer(p, d) {
@@ -1029,11 +991,6 @@ function laptop() {
 
   function bevel(cmd, arg) {
     if (cmd === "menu") { rij = []; ronde = 0; return naarLobby(); }
-    if (cmd === "skip") {                      // de spelleider slaat pauze of uitleg/aftelklok over
-      if (scherm === "uitleg") start = nu();
-      else if (scherm === "einde") eindeTot = 0;
-      return;
-    }
     if (scherm !== "lobby") return;   // alles hieronder alleen tussen de spellen
     if (cmd === "solo" || cmd === "multi") {
       modus = cmd;
@@ -1085,7 +1042,7 @@ function laptop() {
       p.kleur = KLEUREN.find(k => !gebruikteKleuren.has(k));
       gebruikteKleuren.add(p.kleur);
     }
-    spel = naam; deel = groep; scherm = "uitleg"; start = nu() + UITLEG_MAX + AFTEL_MS;   // uiterlijk na een minuut + aftelklok begint het sowieso
+    spel = naam; deel = groep; scherm = "uitleg"; start = nu() + 45000;   // uiterlijk na 45 s begint het sowieso
     vorigeTel = 0;
     deeltjes = []; kreten = []; schud = 0;
     deel.forEach((p, i) => {
@@ -1137,10 +1094,10 @@ function laptop() {
     return null;
   }
   // iedereen klaar: nog 3 tellen
-  function allemaalKlaar() { if (deel.every(p => p.bot || S.klaar.has(p))) { start = Math.min(start, nu() + AFTEL_MS); S.telGemeld = true; } }
+  function allemaalKlaar() { if (deel.every(p => p.bot || S.klaar.has(p))) start = Math.min(start, nu() + 3000); }
   function klaar(winnaars, titel) {
     if (scherm === "einde") return;
-    zetEinde();
+    scherm = "einde"; eind = nu();
     const gelijk = !titel && winnaars.length !== 1;
     if (!gelijk) winnaars.forEach(p => p.punten++);
     winnaar = titel || (gelijk ? "GELIJKSPEL!" : winnaars[0].naam + " WINT!");
@@ -1732,7 +1689,8 @@ function laptop() {
     const winnaars = deel.filter(p => (punten.get(p) || 0) === hoogste);
     const gelijk = winnaars.length > 1;
     S.fase = "einde";
-    zetEinde();
+    scherm = "einde";
+    eind = nu();
     winnaar = gelijk ? "GELIJKSPEL! KEUKENCHAOS!" : winnaars[0].naam + " WINT KEUKENCHAOS!";
     deel.forEach(p => {
       const delta = punten.get(p) || 0;
@@ -1825,12 +1783,10 @@ function laptop() {
   function lobby() {
     tekst("PRIEM PARTY", W / 2, 85, 110, "#ffd93d");
     tekst(!leider ? "Scan de QR-code. De eerste is spelleider!" : "⭐ Spelleider " + leider.naam + (!modus ? " kiest solo of multiplayer" : " kiest een spel") + (slot ? "  🔒" : "") + (kerst ? "  🎄" : "") + (testmodus ? "  🧪" : ""), W / 2, 180, 38);
-    const zichtbareSpellen = Object.entries(SPELLEN).filter(([k]) => !uitgezet.has(k) && zichtbaar(k));
-    const rijen = Math.max(1, Math.ceil(zichtbareSpellen.length / 3)), stap = Math.min(105, (H - 250) / rijen), kaartHoogte = stap - 15, klein = stap < 95;
-    zichtbareSpellen.forEach(([, s], i) => {
-      const x = 30 + (i % 3) * 415, y = 232 + Math.floor(i / 3) * stap;
-      kaart(x, y, 390, kaartHoogte, s.kleur); tekst(s.naam, x + 195, y + (klein ? 24 : 32), klein ? 26 : 32, "#fff", false, 370);
-      g.font = "500 " + (klein ? 14 : 17) + "px Fredoka, sans-serif"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(s.uitleg, x + 195, y + kaartHoogte - (klein ? 14 : 22), 366);
+    Object.entries(SPELLEN).filter(([k]) => !uitgezet.has(k) && zichtbaar(k)).forEach(([, s], i) => {
+      const x = 30 + (i % 3) * 415, y = 232 + Math.floor(i / 3) * 105;
+      kaart(x, y, 390, 90, s.kleur); tekst(s.naam, x + 195, y + 32, 32, "#fff", false, 370);
+      g.font = "500 17px Fredoka, sans-serif"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(s.uitleg, x + 195, y + 68, 366);
     });
     [...spelers].sort((a, b) => b.punten - a.punten).forEach((p, i) => {
       const status = netwerkStatus(p) === "weg" ? "  🔴 weg" : netwerkStatus(p) === "traag" ? "  🟠 traag" : "  🟢";
@@ -2131,7 +2087,7 @@ function laptop() {
         tekst("⏱ " + Math.ceil(rest), W - 110, 45, rood ? 60 + 8 * Math.sin(t / 100) : 48, rood ? "#ff7a7a" : "#fff");
       }
       if (scherm === "uitleg") {
-        if (start - t > AFTEL_MS) {
+        if (start - t > 3000) {
           kaart(W / 2 - 540, H / 2 - 250, 1080, 500, "#2456c7");
           tekst((ronde ? "Ronde " + ronde + "/" + rij.length + ": " : "") + SPELLEN[spel].naam, W / 2, H / 2 - 175, 70, "#ffd93d");
           const stappen = STAPPEN[spel] || [SPELLEN[spel].uitleg];
@@ -2139,14 +2095,10 @@ function laptop() {
           tekst("Tik op 'Ik snap het' op je gsm", W / 2, H / 2 + 20, 38);
           const mensen = deel.filter(p => !p.bot);
           mensen.forEach((p, i) => tekst((S.klaar.has(p) ? "✅ " : "⏳ ") + metAvatar(p), W / 2 + ((i % 4) - (Math.min(mensen.length, 4) - 1) / 2) * 250, H / 2 + 80 + Math.floor(i / 4) * 50, 34, p.kleur, false, 230));
-          tekst("Wachten tot iedereen klaar is (hooguit nog " + Math.ceil((start - AFTEL_MS - t) / 1000) + " s) · spelleider: ⏭ op de gsm of Enter", W / 2, H / 2 + 225, 24, "#fff", false, 1020);
+          tekst("Start vanzelf over " + Math.ceil((start - t) / 1000) + " s", W / 2, H / 2 + 225, 24);
         } else {
           pijlen(t);
-          tekst("Maak je klaar!", W / 2, 120, 76, "#ffd93d");
-          tekst(Math.max(1, Math.ceil((start - t) / 1000)), W / 2, 300, 190, "#ffd93d");
-          const mensen = deel.filter(p => !p.bot);
-          mensen.forEach((p, i) => tekst((S.klaar.has(p) ? "✅ " : "⏳ ") + metAvatar(p), 20 + (i % 3) * 300, H - 90 + Math.floor(i / 3) * 34, 26, p.kleur, true, 280));
-          tekst("Spelleider: ⏭ op de gsm of Enter om meteen te starten", W / 2, H - 20, 24);
+          tekst(Math.max(1, Math.ceil((start - t) / 1000)), W / 2, 260, 160, "#ffd93d");
         }
       }
     }
@@ -2156,11 +2108,8 @@ function laptop() {
     g.globalAlpha = 1;
     kreten = kreten.filter(k => { tekst(k.t, k.x, k.y - (50 - k.n), k.groot, k.kleur); return --k.n > 0; });
     if (scherm === "einde") {
-      if (t - eind < 3500) tekst(winnaar, W / 2, H / 2, 120, "#ffd93d");
-      else {
-        podium(ronde && ronde >= rij.length ? "KAMPIOEN!" : ronde ? "Tussenstand" : "Podium");
-        tekst(telGegevens().tekst + " " + Math.max(0, Math.ceil((eindeTot - t) / 1000)) + " s  ·  spelleider: ⏭ op de gsm of Enter", W / 2, 215, 32, "#fff", false, 1500);
-      }
+      if (t - eind < 2500) tekst(winnaar, W / 2, H / 2, 120, "#ffd93d");
+      else podium(ronde && ronde >= rij.length ? "KAMPIOEN!" : ronde ? "Tussenstand" : "Podium");
       if (Math.random() < 0.12) stof(Math.random() * W, Math.random() * H * 0.5, kies(KLEUREN.slice(0, 6)), 30, 9);
     }
     bellen = bellen.filter(e => { const y = H - 130 - (130 - e.n) * 1.6; kaart(e.x - 60, y - 55, 120, 100, "#ffffff"); tekst(e.t, e.x, y - 6, 58); tekst(metAvatar(e.p), e.x, y + 66, 28, e.p.kleur); return --e.n > 0; });
@@ -2172,11 +2121,10 @@ function laptop() {
     rest = Math.min(rest + t - (vorige || t), 100); vorige = t;
     for (; rest >= 1000 / 60; rest -= 1000 / 60) {
       if (scherm === "uitleg") {
-        if (start - t <= AFTEL_MS && !S.telGemeld) { S.telGemeld = true; meld(); }
         if (t >= start) { scherm = "spel"; start = t; if (spel === "freeze") { S.wissel = t + 3000; S.sinds = t; } if (spel === "bom") { S.lont = t + 12000 + Math.random() * 6000; S.vrij = t + 1200; } update(t); if (scherm === "spel") meld(); }
-        else if (start - t <= 5000 && Math.ceil((start - t) / 1000) !== vorigeTel) { vorigeTel = Math.ceil((start - t) / 1000); piep(440, 0.2, "triangle", 0.12); }
+        else if (start - t <= 3000 && Math.ceil((start - t) / 1000) !== vorigeTel) { vorigeTel = Math.ceil((start - t) / 1000); piep(440, 0.2, "triangle", 0.12); }
       } else if (scherm === "spel") update(t);
-      else if (scherm === "einde" && t >= eindeTot) {
+      else if (scherm === "einde" && t - eind > 6500) {
         if (ronde && ronde < rij.length) { ronde++; const volgende = rij[ronde - 1]; scherm = "lobby"; begin(volgende); if (scherm === "lobby") naarLobby(); }
         else naarLobby();
       }
